@@ -225,16 +225,19 @@ export function LoginForm() {
     }
   };
 
+  const shell =
+    "w-full overflow-hidden rounded-2xl border border-card-border/80 bg-white/90 shadow-dialog backdrop-blur-md md:rounded-3xl md:border-slate-200/80 md:bg-white md:p-1 md:shadow-[0_20px_50px_-24px_rgba(15,23,42,0.25)]";
+
   if (newPasswordSuccess) {
     return (
-      <Card className="overflow-hidden rounded-2xl shadow-dialog">
-        <CardHeader className="space-y-1 text-center">
+      <Card className={shell}>
+        <CardHeader className="space-y-1 px-6 pt-6 text-start md:px-8 md:pt-8">
           <CardTitle className="text-xl font-bold text-primary">סיסמה עודכנה</CardTitle>
           <CardDescription className="text-slate-600">
             כעת תוכל/י להתחבר עם הסיסמה החדשה.
           </CardDescription>
         </CardHeader>
-        <CardContent className="text-center">
+        <CardContent className="px-6 pb-6 md:px-8 md:pb-8">
           <Button
             type="button"
             className="w-full"
@@ -255,17 +258,17 @@ export function LoginForm() {
 
   if (showSetNewPassword) {
     return (
-      <Card className="overflow-hidden rounded-2xl shadow-dialog">
-        <CardHeader className="space-y-1 text-center">
+      <Card className={shell}>
+        <CardHeader className="space-y-1 px-6 pt-6 text-start md:px-8 md:pt-8">
           <CardTitle className="text-xl font-bold text-primary">הגדר סיסמה חדשה</CardTitle>
           <CardDescription className="text-slate-600">
             הזן/י סיסמה חדשה (לפחות 6 תווים).
           </CardDescription>
         </CardHeader>
-        <CardContent className="text-center">
+        <CardContent className="px-6 pb-6 md:px-8 md:pb-8">
           <form onSubmit={handleSetNewPassword} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="new-password" className="block text-center">סיסמה חדשה</Label>
+            <div className="relative space-y-2">
+              <Label htmlFor="new-password">סיסמה חדשה</Label>
               <Input
                 id="new-password"
                 type={showNewPassword ? "text" : "password"}
@@ -275,14 +278,14 @@ export function LoginForm() {
                 onChange={(e) => setNewPassword(e.target.value)}
                 required
                 minLength={6}
-                className="pe-10 text-start"
+                className="h-11 pe-10 text-start"
                 disabled={loading}
               />
               <button
                 type="button"
                 tabIndex={-1}
                 onClick={() => setShowNewPassword((v) => !v)}
-                className="absolute end-2 top-1/2 -translate-y-1/2 rounded p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                className="absolute end-2 top-[2.05rem] rounded p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/20"
                 aria-label={showNewPassword ? "הסתר סיסמה" : "הצג סיסמה"}
               >
                 {showNewPassword ? (
@@ -293,7 +296,7 @@ export function LoginForm() {
               </button>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="new-password-confirm" className="block text-center">אימות סיסמה</Label>
+              <Label htmlFor="new-password-confirm">אימות סיסמה</Label>
               <div className="relative">
                 <Input
                   id="new-password-confirm"
@@ -303,7 +306,7 @@ export function LoginForm() {
                   value={newPasswordConfirm}
                   onChange={(e) => setNewPasswordConfirm(e.target.value)}
                   required
-                  className="pe-10 text-start"
+                  className="h-11 pe-10 text-start"
                   disabled={loading}
                 />
                 <button
@@ -322,7 +325,7 @@ export function LoginForm() {
               </div>
             </div>
             {newPasswordError && (
-              <p className="rounded-lg bg-red-50 px-3 py-2 text-center text-sm text-red-700" role="alert">
+              <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
                 {newPasswordError}
               </p>
             )}
@@ -353,24 +356,24 @@ export function LoginForm() {
 
   if (showForgotPassword) {
     return (
-      <Card className="overflow-hidden rounded-2xl shadow-dialog">
-        <CardHeader className="space-y-1 text-center">
+      <Card className={shell}>
+        <CardHeader className="space-y-1 px-6 pt-6 text-start md:px-8 md:pt-8">
           <CardTitle className="text-xl font-bold text-primary">שכחתי סיסמה</CardTitle>
-          <CardDescription className="text-center text-slate-600">
+          <CardDescription className="text-slate-600">
             {resetSent
               ? "נשלח אליך אימייל עם קישור לאיפוס הסיסמה."
               : "הזן/י את האימייל שלך ונשלח אליך קישור לאיפוס הסיסמה."}
           </CardDescription>
         </CardHeader>
-        <CardContent className="text-center">
+        <CardContent className="px-6 pb-6 md:px-8 md:pb-8">
           {resetSent ? (
-            <p className="mb-4 text-center text-sm text-slate-600">
+            <p className="mb-4 text-sm text-slate-600">
               בדוק/י את תיבת הדואר (וגם בתיקיית הספאם). הקישור בתוקף למשך שעה.
             </p>
           ) : (
             <form onSubmit={handleRequestReset} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="forgot-email" className="block text-center">אימייל</Label>
+                <Label htmlFor="forgot-email">אימייל</Label>
                 <Input
                   id="forgot-email"
                   type="email"
@@ -379,12 +382,12 @@ export function LoginForm() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className="text-start"
+                  className="h-11 text-start"
                   disabled={loading}
                 />
               </div>
               {resetError && (
-                <p className="rounded-lg bg-red-50 px-3 py-2 text-center text-sm text-red-700" role="alert">
+                <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
                   {resetError}
                 </p>
               )}
@@ -418,19 +421,19 @@ export function LoginForm() {
   }
 
   return (
-    <Card className="overflow-hidden rounded-2xl shadow-dialog">
-      <CardHeader className="space-y-1 flex flex-col items-center text-center">
-        <CardTitle className="text-2xl font-bold text-center text-primary">
-          {`כניסת צוות - ${BRAND_NAME}`}
+    <Card className={shell}>
+      <CardHeader className="space-y-1 px-6 pt-6 text-start md:hidden md:px-8 md:pt-8">
+        <CardTitle className="text-xl font-bold text-primary">
+          {`כניסת צוות — ${BRAND_NAME}`}
         </CardTitle>
-        <CardDescription className="text-muted-foreground text-center">
+        <CardDescription className="text-muted-foreground">
           הכנס פרטי התחברות כדי לגשת למערכת
         </CardDescription>
       </CardHeader>
-      <CardContent className="text-center">
+      <CardContent className="px-6 pb-6 pt-2 md:px-8 md:pb-8 md:pt-8">
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="login-email" className="block text-center">אימייל</Label>
+            <Label htmlFor="login-email">אימייל</Label>
             <Input
               id="login-email"
               type="email"
@@ -439,12 +442,21 @@ export function LoginForm() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className="text-start"
+              className="h-11 text-start"
               disabled={loading}
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="login-password" className="block text-center">סיסמה</Label>
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="login-password">סיסמה</Label>
+              <button
+                type="button"
+                className="text-xs font-medium text-primary hover:underline"
+                onClick={() => setShowForgotPassword(true)}
+              >
+                שכחתי סיסמה
+              </button>
+            </div>
             <div className="relative">
               <Input
                 id="login-password"
@@ -454,7 +466,7 @@ export function LoginForm() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="pe-10 text-start"
+                className="h-11 pe-10 text-start"
                 disabled={loading}
               />
               <button
@@ -473,11 +485,11 @@ export function LoginForm() {
             </div>
           </div>
           {error && (
-            <p className="rounded-lg bg-red-50 px-3 py-2 text-center text-sm text-red-700" role="alert">
+            <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
               {error}
             </p>
           )}
-          <Button type="submit" className="w-full" size="lg" disabled={loading}>
+          <Button type="submit" className="mt-1 w-full" size="lg" disabled={loading}>
             {loading ? (
               <span className="inline-flex items-center justify-center" role="status" aria-live="polite">
                 <span className="sr-only">טוען…</span>
@@ -487,15 +499,8 @@ export function LoginForm() {
               "התחברות"
             )}
           </Button>
-          <button
-            type="button"
-            className="mt-2 w-full text-center text-sm text-primary underline hover:no-underline"
-            onClick={() => setShowForgotPassword(true)}
-          >
-            שכחתי סיסמה
-          </button>
-          <p className="mt-4 border-t border-card-border pt-4 text-center text-sm text-secondary">
-            <Link href="/" className="text-primary font-medium underline hover:no-underline">
+          <p className="border-t border-card-border pt-4 text-center text-sm text-secondary">
+            <Link href="/" className="font-medium text-primary underline hover:no-underline">
               טופס שליחת שאלה
             </Link>
             {" "}
