@@ -270,16 +270,22 @@ interface AdminDashboardProps {
   topics: TopicOption[];
   proofreaderTypes: ProofreaderTypeOption[];
   initialOpenQuestionId?: string;
-  emailCounts?: Record<string, number>;
+  /** מספר סידורי לשאלה מתוך כל השאלות מאותו פונה */
+  emailOrdinals?: Record<string, { index: number; total: number }>;
 }
 
-export function AdminDashboard({ questions, topics, proofreaderTypes, initialOpenQuestionId, emailCounts = {} }: AdminDashboardProps) {
+export function AdminDashboard({
+  questions,
+  topics,
+  proofreaderTypes,
+  initialOpenQuestionId,
+  emailOrdinals = {},
+}: AdminDashboardProps) {
   const router = useRouter();
   const [filter, setFilter] = useState<QuestionStage | "all">("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [stageModalQuestion, setStageModalQuestion] = useState<QuestionRow | null>(null);
   const [stageModalOpen, setStageModalOpen] = useState(false);
-  const [emailModalEmail, setEmailModalEmail] = useState<string | null>(null);
   const [emailModalOpen, setEmailModalOpen] = useState(false);
   const [emailModalList, setEmailModalList] = useState<{ id: string; short_id: string | null; title: string | null; stage: QuestionStage; created_at: string }[]>([]);
   const [emailModalLoading, setEmailModalLoading] = useState(false);
@@ -350,16 +356,14 @@ export function AdminDashboard({ questions, topics, proofreaderTypes, initialOpe
     return () => clearInterval(id);
   }, [router]);
 
-  const openEmailReuseModal = (e: React.MouseEvent, email: string | null | undefined) => {
+  const openSameAskerModal = (e: React.MouseEvent, questionId: string) => {
     e.stopPropagation();
-    const em = (email ?? "").trim();
-    if (!em) return;
-    setEmailModalEmail(em);
+    if (!questionId) return;
     setEmailModalOpen(true);
     setEmailModalLoading(true);
     setEmailModalList([]);
-    import("@/app/admin/actions").then(({ getQuestionsByEmail }) => {
-      getQuestionsByEmail(em).then((list) => {
+    import("@/app/admin/actions").then(({ getQuestionsBySameAsker }) => {
+      getQuestionsBySameAsker(questionId).then((list) => {
         setEmailModalList(list);
         setEmailModalLoading(false);
       });
@@ -597,17 +601,28 @@ export function AdminDashboard({ questions, topics, proofreaderTypes, initialOpe
                               {[q.topic_name_he, q.sub_topic_name_he].filter(Boolean).join(" · ")}
                             </p>
                           )}
+                          {(() => {
+                            const ordinal = emailOrdinals[q.id];
+                            if (!ordinal || ordinal.total < 2) return null;
+                            const emailTotal = ordinal.total;
+                            return (
+                              <button
+                                type="button"
+                                onClick={(e) => openSameAskerModal(e, q.id)}
+                                className={cn(
+                                  "mt-1 inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium md:text-xs",
+                                  emailTotal > 5
+                                    ? "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100"
+                                    : "border-sky-200 bg-sky-50 text-sky-900 hover:bg-sky-100"
+                                )}
+                                title={`שאלה ${ordinal.index} מאותו פונה — לחיצה לרשימת כל השאלות`}
+                              >
+                                {emailTotal > 5 ? <AlertTriangleIcon className="size-3.5 shrink-0" /> : null}
+                                שאלה {ordinal.index} מאותו פונה
+                              </button>
+                            );
+                          })()}
                         </div>
-                        {(q.asker_email && (emailCounts[(q.asker_email ?? "").trim().toLowerCase()] ?? 0) > 5) && (
-                          <button
-                            type="button"
-                            onClick={(e) => openEmailReuseModal(e, q.asker_email)}
-                            className="shrink-0 rounded p-1 text-amber-600 hover:bg-amber-100 hover:text-amber-700"
-                            title={`אימייל זה מופיע ב־${emailCounts[(q.asker_email ?? "").trim().toLowerCase()]} שאלות`}
-                          >
-                            <AlertTriangleIcon className="size-4" />
-                          </button>
-                        )}
                       </div>
                     </TableCell>
                     <TableCell className="text-xs">
@@ -713,23 +728,9 @@ export function AdminDashboard({ questions, topics, proofreaderTypes, initialOpe
                             </p>
                           </div>
                           <div>
-                            <p className="text-[10px] font-medium text-muted-foreground md:text-xs">אימייל</p>
-                            <p className="break-all font-medium text-foreground" dir="ltr">
-                              {q.asker_email?.trim() || "—"}
-                            </p>
-                          </div>
-                          <div>
                             <p className="text-[10px] font-medium text-muted-foreground md:text-xs">תאריך פנייה</p>
                             <p className="font-medium text-foreground">{formatCreatedAt(q.created_at)}</p>
                           </div>
-                          {q.asker_phone?.trim() ? (
-                            <div>
-                              <p className="text-[10px] font-medium text-muted-foreground md:text-xs">וואטסאפ</p>
-                              <p className="font-medium text-foreground" dir="ltr">
-                                {q.asker_phone.trim()}
-                              </p>
-                            </div>
-                          ) : null}
                           {(q.dual_proof_slots?.length ?? 0) > 0 && (
                             <div className="md:col-span-3 space-y-2 rounded-lg border border-violet-200 bg-violet-50/50 p-2">
                               <p className="text-[10px] font-medium text-violet-800 md:text-xs">
@@ -789,11 +790,8 @@ export function AdminDashboard({ questions, topics, proofreaderTypes, initialOpe
       <Dialog open={emailModalOpen} onOpenChange={setEmailModalOpen}>
         <DialogContent className="flex max-h-[80vh] flex-col gap-0 overflow-hidden p-0 px-0 pt-10 pb-0" dir="rtl">
           <DialogHeader className="px-4 sm:px-6">
-            <DialogTitle>שאלות לפי אימייל</DialogTitle>
+            <DialogTitle>שאלות מאותו פונה</DialogTitle>
           </DialogHeader>
-          {emailModalEmail && (
-            <p className="px-4 text-sm text-secondary sm:px-6">{emailModalEmail}</p>
-          )}
           <div className="min-h-0 w-full flex-1 overflow-y-auto">
             {emailModalLoading ? (
               <div className="flex justify-center px-4 py-8 sm:px-6" role="status" aria-live="polite">
@@ -818,15 +816,7 @@ export function AdminDashboard({ questions, topics, proofreaderTypes, initialOpe
             )}
           </div>
           <p className="px-4 pb-4 pt-1 text-xs text-muted-foreground sm:px-6">
-            לחיצה על שאלה תפתח אותה בלוח הבקרה.{" "}
-            {emailModalEmail && (
-              <a
-                href={`/admin/analytics?email=${encodeURIComponent(emailModalEmail)}`}
-                className="text-primary underline hover:no-underline"
-              >
-                לנתונים מלאים לפי אימייל זה
-              </a>
-            )}
+            לחיצה על שאלה תפתח אותה בלוח הבקרה.
           </p>
         </DialogContent>
       </Dialog>

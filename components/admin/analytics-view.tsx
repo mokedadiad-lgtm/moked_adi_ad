@@ -49,6 +49,8 @@ interface AnalyticsViewProps {
   subTopics: SubTopicOption[];
   respondents: RespondentOption[];
   proofreaders: RespondentOption[];
+  /** רק לאחראי טכני — הצגת/סינון לפי אימייל שואל */
+  canSeeAskerContact?: boolean;
   initialFilters: {
     days?: number;
     topicId?: string | null;
@@ -346,6 +348,7 @@ export function AnalyticsView({
   subTopics,
   respondents,
   proofreaders,
+  canSeeAskerContact = false,
   initialFilters,
 }: AnalyticsViewProps) {
   const router = useRouter();
@@ -477,22 +480,24 @@ export function AnalyticsView({
               </SelectContent>
             </Select>
           </div>
-          <div className="flex flex-col gap-1.5">
-            <Label className="text-xs">אימייל שואל (מכיל)</Label>
-            <Input
-              key={`email-${initialFilters.email ?? ""}`}
-              placeholder="סינון לפי אימייל..."
-              defaultValue={initialFilters.email ?? ""}
-              className="w-48"
-              dir="ltr"
-              onBlur={(e) => applyFilters({ email: e.target.value.trim() || null })}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  applyFilters({ email: (e.target as HTMLInputElement).value.trim() || null });
-                }
-              }}
-            />
-          </div>
+          {canSeeAskerContact ? (
+            <div className="flex flex-col gap-1.5">
+              <Label className="text-xs">אימייל שואל (מכיל)</Label>
+              <Input
+                key={`email-${initialFilters.email ?? ""}`}
+                placeholder="סינון לפי אימייל..."
+                defaultValue={initialFilters.email ?? ""}
+                className="w-48"
+                dir="ltr"
+                onBlur={(e) => applyFilters({ email: e.target.value.trim() || null })}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    applyFilters({ email: (e.target as HTMLInputElement).value.trim() || null });
+                  }
+                }}
+              />
+            </div>
+          ) : null}
           <div className="flex items-end">
             <Button
               variant="outline"
@@ -527,7 +532,9 @@ export function AnalyticsView({
                 <TableHead className="text-xs font-semibold text-slate-800">מגיה/ה</TableHead>
                 <TableHead className="text-xs font-semibold text-slate-800">תאריך כניסה</TableHead>
                 <TableHead className="text-xs font-semibold text-slate-800">תאריך שליחה</TableHead>
-                <TableHead className="text-xs font-semibold text-slate-800">אימייל שואל</TableHead>
+                {canSeeAskerContact ? (
+                  <TableHead className="text-xs font-semibold text-slate-800">אימייל שואל</TableHead>
+                ) : null}
                 <TableHead className="text-xs font-semibold text-slate-800">סוג תשובה</TableHead>
                 <TableHead className="text-xs font-semibold text-slate-800">פרסום</TableHead>
               </TableRow>
@@ -535,7 +542,7 @@ export function AnalyticsView({
             <TableBody>
               {filteredQuestions.length === 0 ? (
                 <TableRow className="border-0 !bg-transparent odd:!bg-transparent even:!bg-transparent hover:!bg-transparent">
-                  <TableCell colSpan={12} className="py-8 text-center text-slate-500">
+                  <TableCell colSpan={canSeeAskerContact ? 12 : 11} className="py-8 text-center text-slate-500">
                     אין שאלות התואמות את הסינון
                   </TableCell>
                 </TableRow>
@@ -558,7 +565,9 @@ export function AnalyticsView({
                     <TableCell>{q.proofreader_name?.trim() || "—"}</TableCell>
                     <TableCell className="whitespace-nowrap text-slate-600">{q.created_at.slice(0, 10)}</TableCell>
                     <TableCell className="whitespace-nowrap text-slate-600">{q.sent_at ? q.sent_at.slice(0, 10) : "—"}</TableCell>
-                    <TableCell className="max-w-[140px] truncate font-mono text-slate-600" dir="ltr">{q.asker_email || "—"}</TableCell>
+                    {canSeeAskerContact ? (
+                      <TableCell className="max-w-[140px] truncate font-mono text-slate-600" dir="ltr">{q.asker_email || "—"}</TableCell>
+                    ) : null}
                     <TableCell>{q.response_type === "short" ? "קצר" : q.response_type === "detailed" ? "מפורט" : "—"}</TableCell>
                     <TableCell>{q.publication_consent === "publish" ? "פרסום" : q.publication_consent === "blur" ? "טשטוש" : q.publication_consent === "none" ? "לא" : q.publication_consent === "not_asked" ? "לא נשאל" : "—"}</TableCell>
                   </TableRow>
@@ -602,8 +611,12 @@ export function AnalyticsView({
                 <p>{detailQuestion.created_at.slice(0, 10)}</p>
                 <p className="text-slate-500">תאריך שליחה</p>
                 <p>{detailQuestion.sent_at ? detailQuestion.sent_at.slice(0, 10) : "—"}</p>
-                <p className="text-slate-500">אימייל שואל</p>
-                <p className="font-mono" dir="ltr">{detailQuestion.asker_email || "—"}</p>
+                {canSeeAskerContact ? (
+                  <>
+                    <p className="text-slate-500">אימייל שואל</p>
+                    <p className="font-mono" dir="ltr">{detailQuestion.asker_email || "—"}</p>
+                  </>
+                ) : null}
                 <p className="text-slate-500">סוג תשובה</p>
                 <p>{detailQuestion.response_type === "short" ? "קצר ולעניין" : detailQuestion.response_type === "detailed" ? "מפורט" : "—"}</p>
                 <p className="text-slate-500">פרסום</p>

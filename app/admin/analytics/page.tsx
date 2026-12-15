@@ -9,6 +9,8 @@ import {
 } from "@/app/admin/actions";
 import { PageHeader } from "@/components/page-header";
 import { AnalyticsView } from "@/components/admin/analytics-view";
+import { canSeeAskerContact } from "@/lib/asker-contact-privacy";
+import { getAuthFromServerCookie } from "@/lib/supabase/page-auth";
 
 export const revalidate = 0;
 
@@ -28,6 +30,8 @@ export default async function AdminAnalyticsPage({
   }>;
 }) {
   const params = await searchParams;
+  const auth = await getAuthFromServerCookie();
+  const allowContact = canSeeAskerContact(auth.profile);
   const days = Math.min(365, Math.max(1, parseInt(params.days ?? "100", 10) || 100));
   const tableFilters = {
     days,
@@ -35,7 +39,7 @@ export default async function AdminAnalyticsPage({
     subTopicId: params.subTopicId?.trim() || null,
     respondentId: params.respondentId?.trim() || null,
     proofreaderId: params.proofreaderId?.trim() || null,
-    emailFilter: params.email?.trim() || null,
+    emailFilter: allowContact ? params.email?.trim() || null : null,
   };
 
   const chartFilters = { days: CHART_DAYS };
@@ -43,7 +47,7 @@ export default async function AdminAnalyticsPage({
   const [
     chartData,
     topicData,
-    filteredQuestions,
+    filteredQuestionsRaw,
     whatsappData,
     topics,
     respondents,
@@ -58,13 +62,21 @@ export default async function AdminAnalyticsPage({
     getProofreadersList(),
   ]);
 
+  const filteredQuestions = allowContact
+    ? filteredQuestionsRaw
+    : filteredQuestionsRaw.map((q) => ({ ...q, asker_email: null }));
+
   const subTopics = topics.flatMap((t) => t.sub_topics ?? []);
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="נתונים ודיאגרמות"
-        subtitle="סינון וניתוח לפי נושאים, תאריכים, משיבים, מגיהים ואימייל"
+        subtitle={
+          allowContact
+            ? "סינון וניתוח לפי נושאים, תאריכים, משיבים, מגיהים ואימייל"
+            : "סינון וניתוח לפי נושאים, תאריכים, משיבים ומגיהים"
+        }
       />
       <AnalyticsView
         chartData={chartData}
@@ -75,13 +87,14 @@ export default async function AdminAnalyticsPage({
         subTopics={subTopics}
         respondents={respondents}
         proofreaders={proofreaders}
+        canSeeAskerContact={allowContact}
         initialFilters={{
           days: tableFilters.days,
           topicId: tableFilters.topicId,
           subTopicId: tableFilters.subTopicId,
           respondentId: tableFilters.respondentId,
           proofreaderId: tableFilters.proofreaderId,
-          email: tableFilters.emailFilter ?? undefined,
+          email: allowContact ? tableFilters.emailFilter ?? undefined : undefined,
         }}
       />
     </div>

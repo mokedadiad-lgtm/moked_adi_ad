@@ -1544,6 +1544,78 @@ export async function getQuestionsByEmail(email: string): Promise<QuestionByEmai
   }
 }
 
+/** אותן שאלות מאותו פונה — לפי מזהה שאלה, בלי להחזיר את כתובת המייל ללקוח */
+export async function getQuestionsBySameAsker(questionId: string): Promise<QuestionByEmailItem[]> {
+  try {
+    const supabase = getSupabaseAdmin();
+    const id = (questionId ?? "").trim();
+    if (!id) return [];
+    const { data: q, error: qErr } = await supabase
+      .from("questions")
+      .select("asker_email")
+      .eq("id", id)
+      .maybeSingle();
+    if (qErr || !q?.asker_email?.trim()) return [];
+    return getQuestionsByEmail(q.asker_email);
+  } catch {
+    return [];
+  }
+}
+
+export type AskerContactRow = {
+  id: string;
+  short_id: string | null;
+  title: string | null;
+  stage: QuestionStage;
+  created_at: string;
+  asker_email: string | null;
+  asker_phone: string | null;
+  asker_delivery_preference: "email" | "whatsapp" | "both" | null;
+};
+
+/** טבלת מקורות פנייה — לאחראי טכני בלבד */
+export async function getAskerContactsForTechnicalLead(limit = 300): Promise<
+  { ok: true; rows: AskerContactRow[] } | { ok: false; error: string }
+> {
+  try {
+    const { getAuthFromServerCookie } = await import("@/lib/supabase/page-auth");
+    const auth = await getAuthFromServerCookie();
+    if (!auth.ok || !auth.userId) return { ok: false, error: "לא מחובר" };
+    if (auth.profile?.is_technical_lead !== true) {
+      return { ok: false, error: "אין הרשאה — רק לאחראי טכני" };
+    }
+
+    const admin = getSupabaseAdmin();
+    const { data, error } = await admin
+      .from("questions")
+      .select(
+        "id, short_id, title, stage, created_at, asker_email, asker_phone, asker_delivery_preference"
+      )
+      .order("created_at", { ascending: false })
+      .limit(limit);
+    if (error) return { ok: false, error: safeError(error.message) };
+
+    const rows: AskerContactRow[] = (data ?? []).map((r) => ({
+      id: r.id,
+      short_id: r.short_id ?? null,
+      title: r.title ?? null,
+      stage: r.stage as QuestionStage,
+      created_at: r.created_at,
+      asker_email: r.asker_email ?? null,
+      asker_phone: r.asker_phone ?? null,
+      asker_delivery_preference:
+        r.asker_delivery_preference === "whatsapp" ||
+        r.asker_delivery_preference === "both" ||
+        r.asker_delivery_preference === "email"
+          ? r.asker_delivery_preference
+          : null,
+    }));
+    return { ok: true, rows };
+  } catch (e) {
+    return { ok: false, error: safeError((e as Error)?.message) };
+  }
+}
+
 /** כמות שאלות לכל אימייל (להתראת שימוש חוזר מעל 5) */
 export async function getEmailCounts(emails: string[]): Promise<Record<string, number>> {
   try {
@@ -1557,6 +1629,36 @@ export async function getEmailCounts(emails: string[]): Promise<Record<string, n
         .select("id", { count: "exact", head: true })
         .ilike("asker_email", email);
       if (!error && count != null) out[email] = count;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+/** מספר סידורי של שאלה מתוך כל השאלות מאותו אימייל (1 = הראשונה לפי תאריך) */
+export type EmailQuestionOrdinal = { index: number; total: number };
+
+export async function getEmailQuestionOrdinals(
+  emails: string[]
+): Promise<Record<string, EmailQuestionOrdinal>> {
+  try {
+    const supabase = getSupabaseAdmin();
+    const normalized = [...new Set(emails.map((e) => (e ?? "").trim().toLowerCase()).filter(Boolean))];
+    if (normalized.length === 0) return {};
+
+    const out: Record<string, EmailQuestionOrdinal> = {};
+    for (const email of normalized) {
+      const { data, error } = await supabase
+        .from("questions")
+        .select("id, created_at")
+        .ilike("asker_email", email)
+        .order("created_at", { ascending: true });
+      if (error || !data?.length) continue;
+      const total = data.length;
+      data.forEach((row, i) => {
+        out[row.id] = { index: i + 1, total };
+      });
     }
     return out;
   } catch {
@@ -2046,6 +2148,11 @@ export interface QuestionIntakeDraftDetails extends QuestionIntakeDraftItem {
 export async function getWaitingQuestionIntakeDrafts(): Promise<QuestionIntakeDraftItem[]> {
   const supabase = getSupabaseAdmin();
   try {
+    const { getAuthFromServerCookie } = await import("@/lib/supabase/page-auth");
+    const { canSeeAskerContact } = await import("@/lib/asker-contact-privacy");
+    const auth = await getAuthFromServerCookie();
+    const allowEmail = canSeeAskerContact(auth.profile);
+
     const { data, error } = await supabase
       .from("question_intake_drafts")
       .select("id, phone, status, created_at, asker_gender, asker_age, title, content, response_type, publication_consent, delivery_preference, asker_email, edit_count")
@@ -2064,7 +2171,7 @@ export async function getWaitingQuestionIntakeDrafts(): Promise<QuestionIntakeDr
       response_type: (d.response_type as any) ?? null,
       publication_consent: (d.publication_consent as any) ?? null,
       delivery_preference: (d.delivery_preference as any) ?? null,
-      asker_email: d.asker_email ?? null,
+      asker_email: allowEmail ? d.asker_email ?? null : null,
       edit_count: d.edit_count ?? 0,
     }));
   } catch {
@@ -2075,6 +2182,11 @@ export async function getWaitingQuestionIntakeDrafts(): Promise<QuestionIntakeDr
 export async function getQuestionIntakeDraftDetails(draftId: string): Promise<QuestionIntakeDraftDetails | null> {
   const supabase = getSupabaseAdmin();
   try {
+    const { getAuthFromServerCookie } = await import("@/lib/supabase/page-auth");
+    const { canSeeAskerContact } = await import("@/lib/asker-contact-privacy");
+    const auth = await getAuthFromServerCookie();
+    const allowEmail = canSeeAskerContact(auth.profile);
+
     const { data: draft, error: dErr } = await supabase
       .from("question_intake_drafts")
       .select("id, phone, status, created_at, asker_gender, asker_age, title, content, response_type, publication_consent, delivery_preference, asker_email, edit_count")
@@ -2084,6 +2196,7 @@ export async function getQuestionIntakeDraftDetails(draftId: string): Promise<Qu
 
     const phone = draft.phone as string;
     const createdAt = draft.created_at as string;
+    const askerEmail = allowEmail ? draft.asker_email ?? null : null;
     const { data: inbound, error: iErr } = await supabase
       .from("whatsapp_inbound_messages")
       .select("id, received_at, message_type, text_body, provider_message_id")
@@ -2106,7 +2219,7 @@ export async function getQuestionIntakeDraftDetails(draftId: string): Promise<Qu
         response_type: (draft.response_type as any) ?? null,
         publication_consent: (draft.publication_consent as any) ?? null,
         delivery_preference: (draft.delivery_preference as any) ?? null,
-        asker_email: draft.asker_email ?? null,
+        asker_email: askerEmail,
         edit_count: draft.edit_count ?? 0,
         inbound_messages: [],
       };
@@ -2125,7 +2238,7 @@ export async function getQuestionIntakeDraftDetails(draftId: string): Promise<Qu
       response_type: (draft.response_type as any) ?? null,
       publication_consent: (draft.publication_consent as any) ?? null,
       delivery_preference: (draft.delivery_preference as any) ?? null,
-      asker_email: draft.asker_email ?? null,
+      asker_email: askerEmail,
       edit_count: draft.edit_count ?? 0,
       inbound_messages: (inbound ?? []) as DraftInboxMessageItem[],
     };

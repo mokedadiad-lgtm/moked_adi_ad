@@ -2,6 +2,8 @@ import { LinguisticEditorView } from "@/components/admin/linguistic-editor-view"
 import { PageHeader } from "@/components/page-header";
 import { RoleSwitcher } from "@/components/role-switcher";
 import { PageLoadingFallback } from "@/components/ui/page-loading";
+import { canSeeAskerContact, redactAskerContactsInQuestions } from "@/lib/asker-contact-privacy";
+import { getAuthFromServerCookie } from "@/lib/supabase/page-auth";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import type { QuestionRow } from "@/lib/types";
 import { Suspense } from "react";
@@ -227,7 +229,14 @@ async function getLinguisticQuestions(): Promise<QuestionRow[]> {
 }
 
 export default async function LinguisticEditorPage() {
-  const questions = await getLinguisticQuestions();
+  const [questionsRaw, auth] = await Promise.all([
+    getLinguisticQuestions(),
+    getAuthFromServerCookie(),
+  ]);
+  const questions = redactAskerContactsInQuestions(
+    questionsRaw,
+    canSeeAskerContact(auth.profile)
+  );
 
   return (
     <div className="space-y-6">

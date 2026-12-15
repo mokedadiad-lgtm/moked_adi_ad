@@ -16,6 +16,8 @@ type NavItem = {
   icon: React.ComponentType<{ className?: string }>;
   section: NavSectionId;
   adminOnly?: boolean;
+  /** רק אחראי טכני (לא מנהל רגיל) */
+  techLeadOnly?: boolean;
   needRespondent?: boolean;
   needProofreader?: boolean;
   needLinguistic?: boolean;
@@ -39,6 +41,7 @@ const navItems: NavItem[] = [
   { href: "/admin/team", label: "ניהול צוות", icon: UsersIcon, section: "admin", adminOnly: true },
   { href: "/admin/topics", label: "נושאים והגהות", icon: BookIcon, section: "admin", adminOnly: true },
   { href: "/admin/analytics", label: "נתונים ודיאגרמות", icon: ChartIcon, section: "admin", adminOnly: true },
+  { href: "/admin/asker-contacts", label: "מקורות פנייה", icon: ContactIcon, section: "admin", techLeadOnly: true },
   { href: "/admin/archive", label: "ארכיון", icon: ArchiveIcon, section: "archive", adminOnly: true },
   { href: "/admin/trash", label: "אשפה", icon: TrashIcon, section: "archive", adminOnly: true },
 ];
@@ -69,6 +72,17 @@ function ChartIcon({ className }: { className?: string }) {
       <line x1="18" x2="18" y1="20" y2="10" />
       <line x1="12" x2="12" y1="20" y2="4" />
       <line x1="6" x2="6" y1="20" y2="14" />
+    </svg>
+  );
+}
+
+function ContactIcon({ className }: { className?: string }) {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <path d="M22 11h-6" />
+      <path d="M19 8v6" />
     </svg>
   );
 }
@@ -324,10 +338,12 @@ export function AdminNav({ delayedQuestions = [], onNavigate }: AdminNavProps = 
         .eq("id", user.id)
         .single();
       const isAdmin = profile?.is_admin === true || profile?.is_technical_lead === true;
+      const isTechLead = profile?.is_technical_lead === true;
       const canRespondent = isAdmin || profile?.is_respondent === true;
       const canProofreader = isAdmin || (profile?.is_proofreader === true && profile?.proofreader_type_id);
       const canLinguistic = isAdmin || profile?.is_linguistic_editor === true;
       const filtered = navItems.filter((item) => {
+        if (item.techLeadOnly) return isTechLead;
         if (item.adminOnly) return isAdmin;
         if (item.needRespondent) return canRespondent;
         if (item.needProofreader) return canProofreader;

@@ -45,6 +45,13 @@ export async function canAccessAdminFromServerCookie(): Promise<boolean> {
   return auth.profile.is_admin === true || auth.profile.is_technical_lead === true;
 }
 
+/** רק אחראי טכני — לא מספיק is_admin רגיל */
+export async function canAccessTechnicalLeadFromServerCookie(): Promise<boolean> {
+  const auth = await getAuthFromServerCookie();
+  if (!auth.ok || !auth.profile) return false;
+  return auth.profile.is_technical_lead === true;
+}
+
 export async function canAccessRespondentFromServerCookie(): Promise<boolean> {
   const auth = await getAuthFromServerCookie();
   if (!auth.ok || !auth.profile) return false;

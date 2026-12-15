@@ -28,18 +28,17 @@ function deliveryPreference(q: QuestionRow): "email" | "whatsapp" | "both" {
   return "email";
 }
 
-/** התאמה ל־POST /api/questions/[id]/send — מייל/טלפון לפי asker_delivery_preference */
+/** התאמה ל־POST /api/questions/[id]/send — בלי לחשוף מייל/טלפון בממשק */
 function sendPrecheckMessage(q: QuestionRow): string | null {
   const pref = deliveryPreference(q);
-  const email = q.asker_email?.trim() ?? "";
-  const phone = (q.asker_phone ?? "").trim();
+  const hasEmail = Boolean(q.asker_email?.trim()) || q.has_asker_email === true;
+  const hasPhone = Boolean(q.asker_phone?.trim()) || q.has_asker_phone === true;
   if (pref === "email") {
-    if (!email) return "לא הוזנה כתובת מייל לשואל. לא ניתן לשלוח.";
+    if (!hasEmail) return "חסרים פרטי משלוח במייל לשואל. לא ניתן לשלוח.";
   } else if (pref === "whatsapp") {
-    if (!phone) return "לא הוזן מספר וואטסאפ לשואל. לא ניתן לשלוח.";
+    if (!hasPhone) return "חסרים פרטי משלוח בוואטסאפ לשואל. לא ניתן לשלוח.";
   } else {
-    if (!email) return "לא הוזנה כתובת מייל (נדרש לעדפת ״גם וגם״). לא ניתן לשלוח.";
-    if (!phone) return "לא הוזן מספר וואטסאפ (נדרש לעדפת ״גם וגם״). לא ניתן לשלוח.";
+    if (!hasEmail || !hasPhone) return "חסרים פרטי משלוח לשואל (מייל ווואטסאפ). לא ניתן לשלוח.";
   }
   return null;
 }
@@ -47,32 +46,12 @@ function sendPrecheckMessage(q: QuestionRow): string | null {
 function SendConfirmDescription({ q }: { q: QuestionRow }) {
   const pref = deliveryPreference(q);
   if (pref === "email") {
-    return (
-      <>
-        לשלוח את התשובה (קישור ל-PDF) למייל{" "}
-        <span dir="ltr" className="font-mono text-xs">{q.asker_email}</span>
-        {" "}ולעבור לארכיון?
-      </>
-    );
+    return <>לשלוח את התשובה (קישור ל-PDF) לפונה במייל ולעבור לארכיון?</>;
   }
   if (pref === "whatsapp") {
-    return (
-      <>
-        לשלוח את התשובה (קישור ל-PDF) בוואטסאפ למספר{" "}
-        <span dir="ltr" className="font-mono text-xs">{q.asker_phone}</span>
-        {" "}ולעבור לארכיון?
-      </>
-    );
+    return <>לשלוח את התשובה (קישור ל-PDF) לפונה בוואטסאפ ולעבור לארכיון?</>;
   }
-  return (
-    <>
-      לשלוח את התשובה בוואטסאפ (למספר{" "}
-      <span dir="ltr" className="font-mono text-xs">{q.asker_phone}</span>
-      ) ובמייל (
-      <span dir="ltr" className="font-mono text-xs">{q.asker_email}</span>
-      ) ולעבור לארכיון?
-    </>
-  );
+  return <>לשלוח את התשובה לפונה בוואטסאפ ובמייל ולעבור לארכיון?</>;
 }
 
 interface LinguisticEditorViewProps {

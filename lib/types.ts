@@ -52,6 +52,10 @@ export interface QuestionRow {
   asker_email?: string | null;
   /** מספר וואטסאפ לשואל — לשליחת PDF לפי asker_delivery_preference */
   asker_phone?: string | null;
+  /** אחרי הסתרת פרטי קשר — האם קיים מייל (בלי לחשוף את הערך) */
+  has_asker_email?: boolean;
+  /** אחרי הסתרת פרטי קשר — האם קיים טלפון (בלי לחשוף את הערך) */
+  has_asker_phone?: boolean;
   /** ערוץ משלוח התשובה לשואל: מייל, וואטסאפ, או שניהם */
   asker_delivery_preference?: "email" | "whatsapp" | "both" | null;
   asker_age: string | null;

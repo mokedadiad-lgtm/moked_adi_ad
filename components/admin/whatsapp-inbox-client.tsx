@@ -386,11 +386,15 @@ export function WhatsappInboxClient({
                       </div>
 
                       <div className="space-y-1 md:col-span-2">
-                        <p className="text-xs text-slate-500">אימייל (אם נמסר)</p>
+                        <p className="text-xs text-slate-500">
+                          אימייל לשליחה (אם נמסר) — ערך שמור מוצג רק לאחראי טכני
+                        </p>
                         <Input
                           value={details.asker_email ?? ""}
                           onChange={(e) => updateDetailsField("asker_email", e.target.value || null)}
                           disabled={loadingDetails}
+                          placeholder="הזנה / עדכון בלבד"
+                          dir="ltr"
                         />
                       </div>
                     </div>

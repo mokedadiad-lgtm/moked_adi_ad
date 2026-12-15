@@ -1,7 +1,13 @@
-import { getEmailCounts, getProofreaderTypes, getTopicsWithSubTopics } from "@/app/admin/actions";
+import {
+  getEmailQuestionOrdinals,
+  getProofreaderTypes,
+  getTopicsWithSubTopics,
+} from "@/app/admin/actions";
 import { PageHeader } from "@/components/page-header";
 import { getActiveQuestions } from "@/lib/admin-active-questions";
 import { AdminDashboard } from "@/components/admin/admin-dashboard";
+import { canSeeAskerContact, redactAskerContactsInQuestions } from "@/lib/asker-contact-privacy";
+import { getAuthFromServerCookie } from "@/lib/supabase/page-auth";
 
 export const revalidate = 0;
 
@@ -11,14 +17,23 @@ export default async function AdminDashboardPage({
   searchParams: Promise<{ open?: string }>;
 }) {
   const params = await searchParams;
-  const [questions, topics, proofreaderTypes] = await Promise.all([
+  const [questionsRaw, topics, proofreaderTypes, auth] = await Promise.all([
     getActiveQuestions(),
     getTopicsWithSubTopics(),
     getProofreaderTypes(),
+    getAuthFromServerCookie(),
   ]);
 
-  const uniqueEmails = [...new Set(questions.map((r) => (r.asker_email ?? "").trim().toLowerCase()).filter(Boolean))];
-  const emailCounts = uniqueEmails.length > 0 ? await getEmailCounts(uniqueEmails) : {};
+  const allowContact = canSeeAskerContact(auth.profile);
+  const questions = redactAskerContactsInQuestions(questionsRaw, allowContact);
+
+  const uniqueEmails = [
+    ...new Set(
+      questionsRaw.map((r) => (r.asker_email ?? "").trim().toLowerCase()).filter(Boolean)
+    ),
+  ];
+  const emailOrdinals =
+    uniqueEmails.length > 0 ? await getEmailQuestionOrdinals(uniqueEmails) : {};
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -32,7 +47,7 @@ export default async function AdminDashboardPage({
         topics={topics}
         proofreaderTypes={proofreaderTypes}
         initialOpenQuestionId={params.open ?? undefined}
-        emailCounts={emailCounts}
+        emailOrdinals={emailOrdinals}
       />
     </div>
   );

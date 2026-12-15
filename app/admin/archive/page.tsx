@@ -1,5 +1,7 @@
 import { ArchiveTable } from "@/components/admin/archive-table";
 import { PageHeader } from "@/components/page-header";
+import { canSeeAskerContact, redactAskerContactsInQuestions } from "@/lib/asker-contact-privacy";
+import { getAuthFromServerCookie } from "@/lib/supabase/page-auth";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import type { QuestionRow } from "@/lib/types";
 
@@ -99,7 +101,14 @@ async function getArchivedQuestions(): Promise<QuestionRow[]> {
 }
 
 export default async function AdminArchivePage() {
-  const questions = await getArchivedQuestions();
+  const [questionsRaw, auth] = await Promise.all([
+    getArchivedQuestions(),
+    getAuthFromServerCookie(),
+  ]);
+  const questions = redactAskerContactsInQuestions(
+    questionsRaw,
+    canSeeAskerContact(auth.profile)
+  );
 
   return (
     <div className="space-y-6">
