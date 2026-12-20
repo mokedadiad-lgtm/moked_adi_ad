@@ -1,7 +1,7 @@
 "use client";
 
 import type { ProofreaderTypeOption, TeamProfileRow, TopicOption } from "@/app/admin/actions";
-import { deleteTeamMember, updateTeamMember } from "@/app/admin/actions";
+import { deleteTeamMember, setTeamMemberPassword, updateTeamMember } from "@/app/admin/actions";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -70,6 +70,10 @@ export function TeamMemberEditModal({
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
+  const [newPasswordConfirm, setNewPasswordConfirm] = useState("");
+  const [passwordPending, setPasswordPending] = useState(false);
+  const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null);
 
   useEffect(() => {
     if (profile) {
@@ -89,6 +93,9 @@ export function TeamMemberEditModal({
       setRespondentAgeRanges(profile.respondent_age_ranges ?? []);
       setError(null);
       setDeleteConfirm(false);
+      setNewPassword("");
+      setNewPasswordConfirm("");
+      setPasswordSuccess(null);
     }
   }, [profile, proofreaderTypes]);
 
@@ -130,6 +137,34 @@ export function TeamMemberEditModal({
     }
   };
 
+  const handleSetPassword = async () => {
+    if (!profile) return;
+    setPasswordSuccess(null);
+    setError(null);
+    if (newPassword.trim().length < 6) {
+      setError("הסיסמה חייבת להכיל לפחות 6 תווים.");
+      return;
+    }
+    if (newPassword !== newPasswordConfirm) {
+      setError("הסיסמאות לא תואמות.");
+      return;
+    }
+    setPasswordPending(true);
+    const result = await setTeamMemberPassword(profile.id, newPassword);
+    setPasswordPending(false);
+    if (result.ok) {
+      setNewPassword("");
+      setNewPasswordConfirm("");
+      setPasswordSuccess(
+        profile.gender === "F"
+          ? "הסיסמה עודכנה. אפשר להעביר אותה אליה."
+          : "הסיסמה עודכנה. אפשר להעביר אותה אליו."
+      );
+    } else {
+      setError(result.error);
+    }
+  };
+
   const handleDelete = async () => {
     if (!profile || !deleteConfirm) return;
     setDeleting(true);
@@ -164,6 +199,64 @@ export function TeamMemberEditModal({
               placeholder="שם מלא בעברית"
               className="text-right"
             />
+          </div>
+
+          {profile.email ? (
+            <div className="space-y-1">
+              <Label>אימייל להתחברות</Label>
+              <p className="rounded-xl border border-card-border bg-slate-50 px-3 py-2 font-mono text-sm text-slate-700" dir="ltr">
+                {profile.email}
+              </p>
+            </div>
+          ) : null}
+
+          <div className="space-y-3 rounded-xl border border-card-border bg-slate-50 p-3">
+            <div>
+              <p className="text-sm font-semibold text-slate-800">קביעת סיסמה חדשה</p>
+              <p className="text-xs text-slate-500">
+                {profile.gender === "F"
+                  ? "הסיסמה לא נשלחת במייל. אחרי העדכון יש להעביר אותה אליה."
+                  : "הסיסמה לא נשלחת במייל. אחרי העדכון יש להעביר אותה אליו."}
+              </p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="team-new-password">סיסמה חדשה</Label>
+              <Input
+                id="team-new-password"
+                type="password"
+                autoComplete="new-password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="לפחות 6 תווים"
+                className="text-right bg-white"
+                disabled={passwordPending}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="team-new-password-confirm">אימות סיסמה</Label>
+              <Input
+                id="team-new-password-confirm"
+                type="password"
+                autoComplete="new-password"
+                value={newPasswordConfirm}
+                onChange={(e) => setNewPasswordConfirm(e.target.value)}
+                placeholder="הקלד/י שוב"
+                className="text-right bg-white"
+                disabled={passwordPending}
+              />
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              onClick={handleSetPassword}
+              disabled={passwordPending || !newPassword}
+            >
+              {passwordPending ? "מעדכן סיסמה…" : "עדכן סיסמה"}
+            </Button>
+            {passwordSuccess ? (
+              <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{passwordSuccess}</p>
+            ) : null}
           </div>
 
           <div className="space-y-2">

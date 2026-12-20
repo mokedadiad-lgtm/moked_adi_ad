@@ -1499,6 +1499,45 @@ export async function createTeamMember(data: {
   }
 }
 
+export type SetTeamMemberPasswordResult = { ok: true } | { ok: false; error: string };
+
+/** קביעת סיסמה ידנית לאיש צוות קיים — למנהל/אחראי טכני בלבד */
+export async function setTeamMemberPassword(
+  profileId: string,
+  password: string
+): Promise<SetTeamMemberPasswordResult> {
+  try {
+    const { canAccessAdminFromServerCookie } = await import("@/lib/supabase/page-auth");
+    const allowed = await canAccessAdminFromServerCookie();
+    if (!allowed) return { ok: false, error: "אין הרשאה" };
+
+    const nextPassword = (password ?? "").trim();
+    if (nextPassword.length < 6) {
+      return { ok: false, error: "הסיסמה חייבת להכיל לפחות 6 תווים." };
+    }
+
+    const id = (profileId ?? "").trim();
+    if (!id) return { ok: false, error: "חסר מזהה משתמש" };
+
+    const supabase = getSupabaseAdmin();
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("id")
+      .eq("id", id)
+      .maybeSingle();
+    if (profileError) return { ok: false, error: safeError(profileError.message) };
+    if (!profile) return { ok: false, error: "איש הצוות לא נמצא" };
+
+    const { error } = await supabase.auth.admin.updateUserById(id, {
+      password: nextPassword,
+    });
+    if (error) return { ok: false, error: safeError(error.message) };
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: safeError((e as Error)?.message) };
+  }
+}
+
 export type DeleteTeamMemberResult = { ok: true } | { ok: false; error: string };
 
 export async function deleteTeamMember(profileId: string): Promise<DeleteTeamMemberResult> {
