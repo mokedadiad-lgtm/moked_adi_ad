@@ -1,20 +1,10 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { syncGrantedPushSubscription, urlBase64ToUint8Array } from "@/lib/push/browser-subscribe";
 import { getSupabaseBrowser } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { useCallback, useEffect, useState } from "react";
-
-function urlBase64ToUint8Array(base64String: string): Uint8Array {
-  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
-  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
-  const rawData = window.atob(base64);
-  const outputArray = new Uint8Array(rawData.length);
-  for (let i = 0; i < rawData.length; ++i) {
-    outputArray[i] = rawData.charCodeAt(i);
-  }
-  return outputArray;
-}
 
 type UiState =
   | "loading"
@@ -80,8 +70,13 @@ export function AdminPushSetup() {
         return;
       }
       await navigator.serviceWorker.register("/sw.js", { scope: "/" });
-      const reg = await navigator.serviceWorker.ready;
-      const sub = await reg.pushManager.getSubscription();
+      let reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+        await syncGrantedPushSubscription();
+        reg = await navigator.serviceWorker.ready;
+        sub = await reg.pushManager.getSubscription();
+      }
       if (sub) {
         setUi("subscribed");
         await loadMuteStatus();
@@ -142,6 +137,7 @@ export function AdminPushSetup() {
         setUi("denied");
         return;
       }
+      await navigator.serviceWorker.register("/sw.js", { scope: "/" });
       const reg = await navigator.serviceWorker.ready;
       const sub =
         (await reg.pushManager.getSubscription()) ??

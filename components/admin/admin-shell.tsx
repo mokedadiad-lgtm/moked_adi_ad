@@ -1,6 +1,7 @@
 "use client";
 
 import { AdminNav } from "@/components/admin/admin-nav";
+import { AdminPushKeepAlive } from "@/components/admin/admin-push-keepalive";
 import { InactivityLogout } from "@/components/inactivity-logout";
 import { UiStyleToggle } from "@/components/ui-style-toggle";
 import { BRAND_NAME } from "@/lib/brand";
@@ -151,6 +152,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col bg-background" dir="rtl">
       <InactivityLogout />
+      {showSidebar === true ? <AdminPushKeepAlive /> : null}
       {hasSidebar && (
         <>
           {/* שורת כותרת במובייל ברוחב המלא — התוכן מתחיל מתחתיה, בלי לצמצם את רוחב כל העמוד */}
