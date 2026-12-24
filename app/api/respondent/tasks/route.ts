@@ -14,6 +14,7 @@ type RespondentTask = {
   response_type: "short" | "detailed" | null;
   publication_consent: "publish" | "blur" | "none" | "not_asked" | null;
   response_text?: string | null;
+  proofreader_note?: string | null;
 };
 
 function authToken(request: NextRequest): string | null {
@@ -33,7 +34,7 @@ export async function GET(request: NextRequest) {
     const { data: qaData, error: qaError } = await supabase
       .from("question_answers")
       .select(
-        "id, question_id, response_text, proofreader_type_id, deleted_at, questions(id, title, content, created_at, asker_age, asker_gender, response_type, publication_consent)"
+        "id, question_id, response_text, proofreader_note, proofreader_type_id, deleted_at, questions(id, title, content, created_at, asker_age, asker_gender, response_type, publication_consent)"
       )
       .eq("stage", "with_respondent")
       .eq("assigned_respondent_id", user.id)
@@ -47,6 +48,7 @@ export async function GET(request: NextRequest) {
       id: string;
       question_id: string;
       response_text?: string | null;
+      proofreader_note?: string | null;
       proofreader_type_id?: string | null;
       deleted_at?: string | null;
       questions:
@@ -101,6 +103,7 @@ export async function GET(request: NextRequest) {
               ? (q.publication_consent as "publish" | "blur" | "none" | "not_asked")
               : null,
           response_text: r.response_text ?? null,
+          proofreader_note: r.proofreader_note ?? null,
         };
       })
       .filter((x): x is RespondentTask => x !== null);
@@ -110,7 +113,7 @@ export async function GET(request: NextRequest) {
     const { data: legacyData, error: legacyErr } = await supabase
       .from("questions")
       .select(
-        "id, title, content, created_at, asker_age, asker_gender, response_type, publication_consent, response_text, proofreader_type_id, topic_id"
+        "id, title, content, created_at, asker_age, asker_gender, response_type, publication_consent, response_text, proofreader_note, proofreader_type_id, topic_id"
       )
       .eq("stage", "with_respondent")
       .eq("assigned_respondent_id", user.id)
@@ -177,6 +180,7 @@ export async function GET(request: NextRequest) {
                 .publication_consent as "publish" | "blur" | "none" | "not_asked")
             : null,
         response_text: (q as { response_text?: string | null }).response_text ?? null,
+        proofreader_note: (q as { proofreader_note?: string | null }).proofreader_note ?? null,
       };
     }) as RespondentTask[];
 

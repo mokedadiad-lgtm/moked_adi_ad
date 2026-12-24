@@ -70,6 +70,7 @@
 | `WHATSAPP_TEMPLATE_CRON_LOBBY_SUMMARY` | שם תבנית — סיכום לובי יומי (cron) |
 | `WHATSAPP_TEMPLATE_CRON_INACTIVITY_REMINDER` | שם תבנית — תזכורת חוסר פעילות 5 ימים |
 | `WHATSAPP_TEMPLATE_TEAM_OPENING` | שם תבנית — פתיחת שיחה יזומה לצוות מתוך Inbox |
+| `WHATSAPP_TEMPLATE_RESPONDENT_RETURN` | שם תבנית — החזרת תשובה למשיב/ה לתיקון (ברירת מחדל בקוד: `respondent_return_v1`) |
 
 **גוף התבנית ב־Manager (חייב להתאים לפרמטרים בקוד):**
 
@@ -79,6 +80,7 @@
 4. **asker_pdf_sent** — גוף סטטי (בלי משתני גוף); כפתור URL דינמי עם קידום קבוע זהה ל־`NEXT_PUBLIC_APP_URL` ומשתנה `{{1}}` = נתיב ושאילתה בלבד (למשל `api/questions/<uuid>/pdf/download?for=asker`). הקוד שולח `bodyParameters: []` ואת הסיומת בכפתור בלבד.
 5. **cron_lobby_summary** — `{{1}}` = מספר משימות (מחרוזת); **כפתור URL דינמי**: סיומת ל־`/proofreader` דרך `/api/go`. (גרסאות ישנות עם `{{2}}` לקישור בגוף — לא בשימוש אחרי v3.)
 6. **cron_inactivity_reminder** — `{{1}}` = שם בלבד (או תו בלתי נראה אם אין שם); `{{2}}` = `משיב/ה` או `מגיה/ה`. **כפתור URL דינמי**: מקבל suffix (קישור למשיב/לובי).
+8. **respondent_return** — `{{1}}` = שם בלבד; `{{2}}` = `short_id`. **כפתור URL דינמי**: סיומת ל־`/respondent`.
 
 #### נוסחים סופיים לתבניות (להדבקה ל־WhatsApp Manager)
 
@@ -149,6 +151,14 @@
 שלום, מה נשמע?
 ```
 
+8. **respondent_return_v1** — `{{1}}` = שם המשיב/ה; `{{2}}` = `short_id`. **כפתור URL דינמי**: סיומת ל־`/respondent`.
+
+```text
+שלום וברכה {{1}},
+התשובה לשאלה {{2}} הוחזרה אליך לתיקון.
+לחץ/י על הכפתור כדי להיכנס למערכת ולראות את ההערות.
+```
+
 #### הגדרת כפתור URL דינמי ב־WhatsApp Manager
 
 בכל אחת מהתבניות עם CTA, להוסיף כפתור מסוג **Call to action → Visit website** עם **Dynamic URL**.\n
@@ -189,6 +199,7 @@
 - **תזכורת 5 ימים** – `/api/cron/reminders` (כל יום ב־09:00).
 - **סיכום לובי יומי** – `/api/cron/lobby-summary` (כל יום ב־08:00).
 - **סיכום שאלות בפוש (אחראי טכני בלבד)** – `/api/cron/questions-digest-push` (שני+חמישי ב־10:00), סופר כמה שאלות חדשות נכנסו מאז הריצה הקודמת.
+- **שמירת תבניות WhatsApp** – `/api/cron/template-keepalive` (כל יום ב־07:30). אם תבנית לא נשלחה כ־keepalive ב־90 הימים האחרונים, נשלחת הודעת בדיקה למספר `WHATSAPP_TEMPLATE_KEEPALIVE_PHONE` (ברירת מחדל: `0544740505`). כך Meta לא מאחסנת תבניות שלא היו בשימוש שוטף.
 
 ב־Vercel ה־Cron רץ אוטומטית; הוא שולח ל־endpoint עם כותרת:
 

@@ -40,6 +40,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { PageLoadingSpinner } from "@/components/ui/page-loading";
 import type { QuestionRow, QuestionStage } from "@/lib/types";
 import { STAGE_LABELS, STAGE_ORDER } from "@/lib/types";
+import { ManagerProofGatePanel } from "@/components/admin/manager-proof-gate-panel";
 import { PdfShareButton } from "@/components/admin/pdf-share-button";
 import { PdfViewModal } from "@/components/admin/pdf-view-modal";
 import Link from "next/link";
@@ -986,23 +987,13 @@ export function AdminQuestionStageModal({
                   <p className="text-sm font-medium text-slate-700">
                     הגהה כפולה{"\u200E"}: {question.dual_proof_completed ?? 0}/{question.dual_proof_required ?? 2}
                   </p>
-                  {(question.dual_proof_slots?.length ?? 0) > 0 ? (
-                    <ul className="mx-auto max-w-md space-y-1.5 rounded-lg border border-violet-200 bg-violet-50/60 px-3 py-2 text-start text-xs text-slate-800">
-                      {(question.dual_proof_slots ?? []).map((s, i) => (
-                        <li key={s.id ?? `dual-${i}`}>
-                          <span className="font-medium">{s.name || "מגיהה"}</span>
-                          {": "}
-                          {s.review
-                            ? `${s.review.outcome === "approved" ? "אישור" : "הערה"}${
-                                s.review.note?.trim() ? ` — ${s.review.note.trim()}` : ""
-                              }`
-                            : "טרם סיימה"}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="text-sm text-slate-600">שם המגיה/ה{"\u200E"}: {question.proofreader_name ?? "—"}</p>
-                  )}
+                  <ManagerProofGatePanel
+                    question={question}
+                    onDone={() => {
+                      onSuccess?.();
+                      onOpenChange(false);
+                    }}
+                  />
                   <div className="flex flex-col items-center gap-2">
                     <Button variant="default" size="sm" className="bg-primary" asChild title="גישה לשאלה">
                       <Link href={`/proofreader?open=${question.id}`}>גישה לשאלה</Link>
@@ -1079,18 +1070,13 @@ export function AdminQuestionStageModal({
               )}
 
               {question.stage === "pending_manager" && (
-                <div className="space-y-3 rounded-lg border border-red-200 bg-red-50/50 p-4 text-right" dir="rtl">
-                  <p className="text-sm font-semibold text-red-800">בהמתנה אצל מנהל המערכת</p>
-                  {question.proofreader_note?.trim() ? (
-                    <>
-                      <p className="text-xs font-medium text-slate-600">הערת המגיה/ה<span dir="ltr">:</span></p>
-                      <p className="whitespace-pre-wrap text-sm text-slate-800">{question.proofreader_note}</p>
-                    </>
-                  ) : (
-                    <p className="text-sm text-slate-600">המגיה/ה החזיר/ה את השאלה למנהל ללא הערה<span dir="ltr">.</span></p>
-                  )}
-                  <p className="text-xs text-slate-500">ניתן להחליף סטטוס בתחתית החלון (למשל להעברת השאלה לעריכה לשונית)<span dir="ltr">.</span></p>
-                </div>
+                <ManagerProofGatePanel
+                  question={question}
+                  onDone={() => {
+                    onSuccess?.();
+                    onOpenChange(false);
+                  }}
+                />
               )}
 
               {question.stage === "ready_for_sending" && (

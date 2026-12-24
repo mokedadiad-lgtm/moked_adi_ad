@@ -25,6 +25,7 @@ export interface RespondentQuestion {
   response_type: "short" | "detailed" | null;
   publication_consent: "publish" | "blur" | "none" | "not_asked" | null;
   response_text?: string | null;
+  proofreader_note?: string | null;
 }
 
 function formatDate(iso: string): string {

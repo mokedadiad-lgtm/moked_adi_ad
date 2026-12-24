@@ -10,6 +10,7 @@ export const WHATSAPP_TEMPLATE_ENV_KEYS = {
   cron_lobby_summary: "WHATSAPP_TEMPLATE_CRON_LOBBY_SUMMARY",
   cron_inactivity_reminder: "WHATSAPP_TEMPLATE_CRON_INACTIVITY_REMINDER",
   team_opening: "WHATSAPP_TEMPLATE_TEAM_OPENING",
+  respondent_return: "WHATSAPP_TEMPLATE_RESPONDENT_RETURN",
 } as const;
 
 export type WhatsAppInitiatedTemplateKey = keyof typeof WHATSAPP_TEMPLATE_ENV_KEYS;
@@ -17,7 +18,9 @@ export type WhatsAppInitiatedTemplateKey = keyof typeof WHATSAPP_TEMPLATE_ENV_KE
 export function getWhatsAppTemplateName(key: WhatsAppInitiatedTemplateKey): string | undefined {
   const envName = WHATSAPP_TEMPLATE_ENV_KEYS[key];
   const n = process.env[envName]?.trim();
-  return n || undefined;
+  if (n) return n;
+  if (key === "respondent_return") return "respondent_return_v1";
+  return undefined;
 }
 
 /** Graph API `language.code` (e.g. `he` — must match the template in Manager). */

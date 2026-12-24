@@ -258,6 +258,13 @@ export function AnswerModal({
               </div>
             </div>
 
+            {question.proofreader_note?.trim() ? (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-start">
+                <p className="mb-2 text-sm font-semibold text-amber-950">הערות לתיקון</p>
+                <p className="whitespace-pre-wrap text-sm text-amber-900">{question.proofreader_note.trim()}</p>
+              </div>
+            ) : null}
+
             {/* שדה תשובה גדול עם עורך עשיר */}
             <div className="flex flex-col gap-2 text-start">
               <p className="text-sm font-semibold text-primary">תשובתך</p>

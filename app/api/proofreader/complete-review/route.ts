@@ -105,25 +105,15 @@ export async function POST(request: NextRequest) {
         (profiles ?? []).map((p) => [p.id, (p.full_name_he ?? "").trim() || "מגיהה"])
       );
 
-      const sorted = [...reviewRows].sort(
-        (a, b) => new Date(a.completed_at).getTime() - new Date(b.completed_at).getTime()
-      );
-      const combinedNote = sorted
-        .map((r) => {
-          const name = names[r.proofreader_id] ?? "מגיהה";
-          const detail =
-            r.note?.trim() ||
-            (r.outcome === "approved" ? "אושר" : "הערה");
-          return `${name}: ${detail}`;
-        })
-        .join("\n");
+      const { combinedNotesWithNames } = await import("@/lib/manager-proof-gate");
+      const combinedNote = combinedNotesWithNames(reviewRows, names);
 
       const now = new Date().toISOString();
       if (answerId) {
         await supabase
           .from("question_answers")
           .update({
-            stage: "in_linguistic_review",
+            stage: "pending_manager",
             proofreader_note: combinedNote,
             updated_at: now,
           })
@@ -133,7 +123,7 @@ export async function POST(request: NextRequest) {
       await supabase
         .from("questions")
         .update({
-          stage: "in_linguistic_review",
+          stage: "pending_manager",
           proofreader_note: combinedNote,
           updated_at: now,
         })
@@ -142,7 +132,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       ok: true,
-      moved_to_linguistic: moved,
+      moved_to_manager: moved,
+      moved_to_linguistic: false,
       review_count: reviewRows.length,
     });
   } catch (e) {

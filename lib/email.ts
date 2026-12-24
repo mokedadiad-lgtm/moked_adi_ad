@@ -186,6 +186,51 @@ export async function sendAssignmentLinkToRespondent(
   return { ok: true };
 }
 
+/** הודעה למשיב/ה כשהתשובה מוחזרת לתיקון אחרי הגהה. */
+export async function sendRespondentReturnEmail(
+  to: string,
+  respondentName: string | null,
+  questionLabel: string | null,
+  questionId: string,
+  note: string | null,
+  respondentGender?: "M" | "F" | null
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!isEmailConfigured()) {
+    return { ok: false, error: "RESEND_API_KEY חסר" };
+  }
+  const isF = respondentGender === "F";
+  const enter = isF ? "היכנסי" : "היכנס";
+  const greeting = respondentName ? `שלום <strong>${escapeHtml(respondentName)}</strong>` : "שלום";
+  const noteBlock = note?.trim()
+    ? `<p style="margin: 1em 0; padding: 12px; background: #fef3c7; border-radius: 8px; border-right: 4px solid #f59e0b;"><strong>הערות לתיקון:</strong><br/>${escapeHtml(note.trim()).replace(/\n/g, "<br/>")}</p>`
+    : "";
+  const linkUrl = goLink(`/respondent?open=${encodeURIComponent(questionId)}`);
+  const subjectSuffix = questionLabel?.trim() ? ` (משימה ${questionLabel.trim()})` : "";
+  const body = `
+    <p style="margin: 0 0 1em;">${greeting},</p>
+    <p style="margin: 0 0 0.75em;">התשובה הוחזרה אליך לתיקון.</p>
+    <p style="margin: 0 0 1em;">נא ${enter} למערכת בכפתור הבא, לעדכן את התשובה ולשלוח שוב להגהה.</p>
+    ${noteBlock}
+  `;
+  const html = emailTemplate("תשובה הוחזרה לתיקון", body, {
+    text: "כניסה למערכת ועדכון התשובה",
+    url: linkUrl,
+    primary: true,
+  });
+  const { error } = await resend.emails.send({
+    from: FROM_EMAIL,
+    replyTo: REPLY_TO_EMAIL,
+    to: [to.trim()],
+    subject: `התשובה הוחזרה לתיקון${subjectSuffix}`,
+    html,
+  });
+  if (error) {
+    console.error("sendRespondentReturnEmail:", error);
+    return { ok: false, error: error.message };
+  }
+  return { ok: true };
+}
+
 /** הודעה למגיהים כששאלה נכנסת ללובי ההגהה (שלב 3). questionId – קישור ישיר לשאלה. questionLabel – מזהה ייחודי לנושא (למניעת שרשור). */
 export async function sendNewQuestionInLobbyToProofreaders(
   toEmails: string[],

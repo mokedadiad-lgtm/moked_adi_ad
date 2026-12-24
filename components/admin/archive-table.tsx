@@ -32,7 +32,7 @@ import {
 import type { QuestionRow, QuestionStage } from "@/lib/types";
 import { ACTIVE_STAGES, STAGE_LABELS } from "@/lib/types";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { Fragment, useState, type MouseEvent } from "react";
 import { afterModalClose, cn } from "@/lib/utils";
 
 function IconEye({ className }: { className?: string }) {
@@ -61,6 +61,47 @@ function formatDate(iso: string): string {
   });
 }
 
+function ChevronIcon({ className, open }: { className?: string; open?: boolean }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={cn(className, "transition-transform", open && "rotate-180")}
+      aria-hidden
+    >
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
+}
+
+const RESPONSE_TYPE_LABEL: Record<string, string> = {
+  short: "קצר ולעניין",
+  detailed: "תשובה מפורטת",
+};
+
+function askerGenderLabel(g: "M" | "F" | null | undefined): string {
+  if (g === "M") return "בחור";
+  if (g === "F") return "בחורה";
+  return "—";
+}
+
+function publicationLabel(
+  consent: string | null | undefined,
+  askerGender: "M" | "F" | null | undefined
+): string {
+  const male = askerGender === "M";
+  if (consent === "publish") return male ? "מסכים לפרסם" : "מסכימה לפרסם";
+  if (consent === "blur") return male ? "מסכים בטשטוש נתונים" : "מסכימה בטשטוש נתונים";
+  if (consent === "none") return "לא לפרסום";
+  if (consent === "not_asked") return "לא נשאל";
+  return "—";
+}
+
 const STAGE_BADGE_CLASS = "bg-slate-100 text-slate-700 border-slate-200/60";
 const PDF_BUTTON_CLASS = "border-red-300 text-red-600 hover:bg-red-50 hover:text-red-700 hover:border-red-400";
 
@@ -76,6 +117,17 @@ export function ArchiveTable({ questions }: ArchiveTableProps) {
   const [returnModalQuestion, setReturnModalQuestion] = useState<QuestionRow | null>(null);
   const [returnSelectedStage, setReturnSelectedStage] = useState<QuestionStage | "">("");
   const [pendingId, setPendingId] = useState<string | null>(null);
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
+
+  const toggleExpand = (id: string, e: MouseEvent) => {
+    e.stopPropagation();
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 
   const handleRowClick = (q: QuestionRow) => {
     setDetailQuestion(q);
@@ -108,9 +160,11 @@ export function ArchiveTable({ questions }: ArchiveTableProps) {
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
+              <TableHead className="w-8" />
               <TableHead>ID שאלה</TableHead>
               <TableHead>נושא | תת נושא</TableHead>
               <TableHead>סטטוס</TableHead>
+              <TableHead>משיב/ה</TableHead>
               <TableHead>תאריך סיום טיפול</TableHead>
               <TableHead>PDF</TableHead>
               <TableHead>החזרה לסטטוס פעיל</TableHead>
@@ -119,7 +173,7 @@ export function ArchiveTable({ questions }: ArchiveTableProps) {
           <TableBody>
             {questions.length === 0 ? (
               <TableRow className="border-0 !bg-transparent odd:!bg-transparent even:!bg-transparent hover:!bg-transparent">
-                <TableCell colSpan={6} className="py-8 text-center text-secondary">
+                <TableCell colSpan={8} className="py-8 text-center text-secondary">
                   אין שאלות בארכיון
                 </TableCell>
               </TableRow>
@@ -129,12 +183,28 @@ export function ArchiveTable({ questions }: ArchiveTableProps) {
                   q.pdf_generated_at ?? String(Date.now())
                 )}`;
                 const topicSub = [q.topic_name_he, q.sub_topic_name_he].filter(Boolean).join(" | ") || "—";
+                const expanded = expandedIds.has(q.id);
                 return (
+                  <Fragment key={q.id}>
                   <TableRow
-                    key={q.id}
-                    className="cursor-pointer hover:bg-slate-100/70 motion-reduce:transition-none"
+                    className={cn(
+                      "cursor-pointer hover:bg-slate-100/70 motion-reduce:transition-none",
+                      expanded && "bg-muted/70"
+                    )}
                     onClick={() => handleRowClick(q)}
                   >
+                    <TableCell className="w-8 px-1 text-center">
+                      <button
+                        type="button"
+                        onClick={(e) => toggleExpand(q.id, e)}
+                        className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                        aria-expanded={expanded}
+                        aria-label={expanded ? "כווץ פרטים" : "הרחב פרטים"}
+                        title={expanded ? "כווץ" : "פרטים נוספים"}
+                      >
+                        <ChevronIcon className="size-4" open={expanded} />
+                      </button>
+                    </TableCell>
                     <TableCell className="font-mono text-xs text-secondary" onClick={(e) => e.stopPropagation()}>
                       {q.short_id ?? `${q.id.slice(0, 8)}…`}
                     </TableCell>
@@ -149,6 +219,9 @@ export function ArchiveTable({ questions }: ArchiveTableProps) {
                       >
                         {STAGE_LABELS[q.stage]}
                       </Badge>
+                    </TableCell>
+                    <TableCell className="min-w-[80px] text-sm text-secondary" onClick={(e) => e.stopPropagation()}>
+                      {q.respondent_name?.trim() || "—"}
                     </TableCell>
                     <TableCell className="text-sm text-secondary" onClick={(e) => e.stopPropagation()}>
                       {q.sent_at ? formatDate(q.sent_at) : "—"}
@@ -196,6 +269,50 @@ export function ArchiveTable({ questions }: ArchiveTableProps) {
                       </Button>
                     </TableCell>
                   </TableRow>
+                  {expanded && (
+                    <TableRow
+                      className="border-0 !bg-muted/80 hover:!bg-muted/80"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <TableCell colSpan={8} className="px-4 py-3 md:px-6">
+                        <div className="grid gap-3 text-start text-xs md:grid-cols-3 md:gap-4 md:text-sm">
+                          <div>
+                            <p className="text-[10px] font-medium text-muted-foreground md:text-xs">פונה</p>
+                            <p className="font-medium text-foreground">{askerGenderLabel(q.asker_gender)}</p>
+                          </div>
+                          <div>
+                            <p className="text-[10px] font-medium text-muted-foreground md:text-xs">גיל</p>
+                            <p className="font-medium text-foreground">{q.asker_age ?? "—"}</p>
+                          </div>
+                          <div>
+                            <p className="text-[10px] font-medium text-muted-foreground md:text-xs">מסלול</p>
+                            <p className="font-medium text-foreground">
+                              {q.response_type
+                                ? RESPONSE_TYPE_LABEL[q.response_type] ?? q.response_type
+                                : "—"}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[10px] font-medium text-muted-foreground md:text-xs">הסכמת פרסום</p>
+                            <p className="font-medium text-foreground">
+                              {publicationLabel(q.publication_consent, q.asker_gender)}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[10px] font-medium text-muted-foreground md:text-xs">תאריך פנייה</p>
+                            <p className="font-medium text-foreground">{formatDate(q.created_at)}</p>
+                          </div>
+                          <div className="md:col-span-3">
+                            <p className="mb-1 text-[10px] font-medium text-muted-foreground md:text-xs">תוכן השאלה</p>
+                            <p className="max-h-28 overflow-y-auto whitespace-pre-wrap rounded-xl border border-card-border bg-card p-2 text-[11px] leading-relaxed text-secondary md:text-xs">
+                              {q.content?.trim() || "—"}
+                            </p>
+                          </div>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  )}
+                  </Fragment>
                 );
               })
             )}
